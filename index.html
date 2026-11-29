@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unit 4: Remembering the Past - Vocabulary Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&display=swap');
+        body { font-family: 'Montserrat', sans-serif; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-green-600 via-emerald-500 to-yellow-400 min-h-screen text-white flex flex-col items-center justify-between p-4 selection:bg-yellow-300 selection:text-green-900">
+
+    <!-- PHÁO HOA CANVAS -->
+    <canvas id="fireworksCanvas" class="fixed inset-0 pointer-events-none z-50 hidden"></canvas>
+
+    <!-- HEADER -->
+    <header class="w-full max-w-4xl bg-white/10 backdrop-blur-md rounded-2xl p-4 shadow-xl border border-white/20 flex justify-between items-center mt-2">
+        <div>
+            <h1 class="text-3xl font-black text-yellow-200 tracking-wider drop-shadow">UNIT 4: REMEMBERING THE PAST</h1>
+            <p class="text-2xl font-bold text-green-100">Voca-Arena Đỉnh Cao 🌟</p>
+        </div>
+        <div class="flex gap-4">
+            <div class="bg-yellow-400 text-green-900 px-4 py-2 rounded-xl font-black text-2xl shadow-lg border-2 border-yellow-200">
+                ⭐ Điểm: <span id="score">0</span>
+            </div>
+            <div class="bg-red-500 text-white px-4 py-2 rounded-xl font-black text-2xl shadow-lg border-2 border-red-300">
+                🔥 Streak: <span id="streak">0</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN GAME CONTAINER -->
+    <main class="w-full max-w-4xl my-6 bg-green-900/40 backdrop-blur-xl rounded-3xl p-8 shadow-2xl border-2 border-yellow-300/50 relative overflow-hidden flex flex-col items-center">
+        
+        <!-- THANH TIẾN ĐỘ -->
+        <div class="w-full bg-black/30 rounded-full h-4 mb-6 border border-white/20 overflow-hidden">
+            <div id="progressBar" class="bg-gradient-to-r from-yellow-300 to-green-400 h-full transition-all duration-500" style="width: 10%;"></div>
+        </div>
+
+        <!-- KHUNG CÂU HỎI -->
+        <div id="questionContainer" class="w-full flex flex-col items-center text-center">
+            <span id="questionCategory" class="bg-yellow-400 text-green-900 text-2xl font-black px-6 py-2 rounded-full uppercase tracking-wider mb-4 shadow-lg border-2 border-white">
+                Category
+            </span>
+            
+            <!-- PHẦN GỢI MỞ BẰNG TIẾNG VIỆT & GỢI Ý KÝ TỰ -->
+            <div class="bg-black/30 border-2 border-yellow-300/40 p-4 rounded-2xl w-full mb-6">
+                <p class="text-2xl font-bold text-yellow-200 mb-2">💡 Gợi ý nghĩa tiếng Việt:</p>
+                <p id="vietnameseHint" class="text-3xl font-black text-white mb-4"></p>
+                <p class="text-xl text-green-200">Ký tự gợi ý: <span id="letterHint" class="font-mono font-bold text-yellow-300 tracking-widest text-2xl"></span></p>
+            </div>
+
+            <!-- DÃY Ô CHỮ ĐIỀN TỪ -->
+            <div id="wordSlots" class="flex flex-wrap justify-center gap-3 my-4">
+                <!-- Dynamic Slots -->
+            </div>
+
+            <!-- PHẢN HỒI (ĐÚNG/SAI) -->
+            <div id="feedbackMessage" class="h-10 text-2xl font-black my-4 transition-all"></div>
+
+            <!-- NÚT ĐIỀU HƯỚNG -->
+            <div class="flex gap-6 mt-4">
+                <button onclick="checkAnswer()" class="bg-yellow-400 hover:bg-yellow-300 text-green-900 font-black text-2xl px-10 py-4 rounded-2xl shadow-xl transform active:scale-95 transition-all border-b-6 border-yellow-600">
+                    🚀 NỘP BÀI (CHECK)
+                </button>
+                <button onclick="nextQuestion()" class="bg-emerald-500 hover:bg-emerald-400 text-white font-black text-2xl px-10 py-4 rounded-2xl shadow-xl transform active:scale-95 transition-all border-b-6 border-emerald-700">
+                    TIẾP TỤC ➡️
+                </button>
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH KẾT QUẢ -->
+        <div id="resultScreen" class="hidden flex flex-col items-center justify-center py-10 text-center">
+            <div class="text-6xl mb-4">🎉🏆🎉</div>
+            <h2 class="text-4xl font-black text-yellow-300 mb-4">XUẤT SẮC! BẠN ĐÃ HOÀN THÀNH XUẤT SẮC!</h2>
+            <p class="text-3xl font-bold mb-8 text-white">Tổng số điểm của bạn: <span id="finalScore" class="text-yellow-400"></span></p>
+            <button onclick="restartGame()" class="bg-yellow-400 hover:bg-yellow-300 text-green-900 font-black text-2xl px-8 py-4 rounded-2xl shadow-xl">
+                🔄 CHƠI LẠI TỪ ĐẦU
+            </button>
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="text-2xl font-bold text-yellow-200 drop-shadow mb-2">
+        🎯 Game thiết kế chuẩn chương trình Tiếng Anh 6 - Global Success (Unit 4)
+    </footer>
+
+    <!-- AUDIO SYNTHESIZER & GAME LOGIC -->
+    <script>
+        const questions = [
+            { category: "Life in the past", viHint: "Cuộc sống trong quá khứ", hint: "l _ f _  i n  t h _  p a s t", answer: "life in the past" },
+            { category: "Preserving values", viHint: "Bảo tồn các giá trị (của quá khứ)", hint: "p r _ s _ r v i n g  v a l u _ s", answer: "preserving values" },
+            { category: "Temple & Heritage", viHint: "Ngôi đền / Đền thờ", hint: "t _ m p l _", answer: "temple" },
+            { category: "Historic Site", viHint: "Khu di tích lịch sử", hint: "h i s t _ r i c  s i t _", answer: "historic site" },
+            { category: "Tradition", viHint: "Truyền thống", hint: "t r _ d i t i _ n", answer: "tradition" },
+            { category: "Custom", viHint: "Phong tục tập quán", hint: "c _ s t _ m", answer: "custom" },
+            { category: "Monument", viHint: "Đài tưởng niệm / Di tích", hint: "m _ n u m _ n t", answer: "monument" },
+            { category: "Generation", viHint: "Thế hệ", hint: "g _ n _ r a t i _ n", answer: "generation" }
+        ];
+
+        let currentIdx = 0;
+        let score = 0;
+        let streak = 0;
+
+        // Web Audio API Sound Effects
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') { audioCtx.resume(); }
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'correct') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.15);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.5);
+            } else {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(120, audioCtx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.3);
+            }
+        }
+
+        // Pháo hoa Animation
+        const canvas = document.getElementById('fireworksCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function triggerFireworks() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            canvas.classList.remove('hidden');
+            particles = [];
+            for (let i = 0; i < 100; i++) {
+                particles.push({
+                    x: canvas.width / 2,
+                    y: canvas.height / 2,
+                    vx: (Math.random() - 0.5) * 15,
+                    vy: (Math.random() - 0.5) * 15,
+                    color: `hsl(${Math.random() * 360}, 100%, 50%)`,
+                    alpha: 1
+                });
+            }
+            animateFireworks();
+            setTimeout(() => canvas.classList.add('hidden'), 1500);
+        }
+
+        function animateFireworks() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach((p, index) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= 0.02;
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = Math.max(p.alpha, 0);
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            if (particles.length > 0 && particles[0].alpha > 0) {
+                requestAnimationFrame(animateFireworks);
+            }
+        }
+
+        function loadQuestion() {
+            if (currentIdx >= questions.length) {
+                document.getElementById('questionContainer').classList.add('hidden');
+                document.getElementById('resultScreen').classList.remove('hidden');
+                document.getElementById('finalScore').innerText = score;
+                return;
+            }
+
+            const q = questions[currentIdx];
+            document.getElementById('questionCategory').innerText = q.category;
+            document.getElementById('vietnameseHint').innerText = q.viHint;
+            document.getElementById('letterHint').innerText = q.hint;
+            document.getElementById('progressBar').style.width = `${((currentIdx + 1) / questions.length) * 100}%`;
+            document.getElementById('feedbackMessage').innerText = '';
+
+            const slotsContainer = document.getElementById('wordSlots');
+            slotsContainer.innerHTML = '';
+
+            for (let i = 0; i < q.answer.length; i++) {
+                const char = q.answer[i];
+                if (char === ' ') {
+                    const spaceDiv = document.createElement('div');
+                    spaceDiv.className = 'w-6';
+                    slotsContainer.appendChild(spaceDiv);
+                } else {
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.maxLength = 1;
+                    input.className = 'w-12 h-14 text-3xl font-black text-center uppercase bg-white text-green-900 rounded-xl border-4 border-yellow-300 focus:outline-none focus:ring-4 focus:ring-yellow-400 shadow-md';
+                    
+                    // Mở sẵn chữ cái đầu tiên làm mốc cho học sinh
+                    if (i === 0) {
+                        input.value = char.toUpperCase();
+                        input.disabled = true;
+                        input.className += ' bg-yellow-100 text-green-700';
+                    }
+                    slotsContainer.appendChild(input);
+                }
+            }
+        }
+
+        function checkAnswer() {
+            const q = questions[currentIdx];
+            const inputs = document.querySelectorAll('#wordSlots input');
+            let userAns = '';
+            let inputIdx = 0;
+
+            for (let i = 0; i < q.answer.length; i++) {
+                if (q.answer[i] === ' ') {
+                    userAns += ' ';
+                } else {
+                    userAns += (inputs[inputIdx].value || '_').toLowerCase();
+                    inputIdx++;
+                }
+            }
+
+            const feedback = document.getElementById('feedbackMessage');
+            if (userAns === q.answer.toLowerCase()) {
+                playSound('correct');
+                triggerFireworks();
+                score += 10;
+                streak += 1;
+                feedback.innerText = "🎉 CHÍNH XÁC! QUÁ ĐỈNH! 🎉";
+                feedback.className = "h-10 text-3xl font-black my-4 text-yellow-300 animate-bounce";
+                document.getElementById('score').innerText = score;
+                document.getElementById('streak').innerText = streak;
+            } else {
+                playSound('wrong');
+                streak = 0;
+                document.getElementById('streak').innerText = streak;
+                feedback.innerText = "💪 CỐ LÊN! THỬ LẠI NHÉ EM! 💪";
+                feedback.className = "h-10 text-3xl font-black my-4 text-red-200 animate-pulse";
+            }
+        }
+
+        function nextQuestion() {
+            currentIdx++;
+            loadQuestion();
+        }
+
+        function restartGame() {
+            currentIdx = 0;
+            score = 0;
+            streak = 0;
+            document.getElementById('score').innerText = score;
+            document.getElementById('streak').innerText = streak;
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('questionContainer').classList.remove('hidden');
+            loadQuestion();
+        }
+
+        loadQuestion();
+    </script>
+</body>
+</html>
